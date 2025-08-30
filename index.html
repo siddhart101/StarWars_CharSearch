@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BountyGuild — Star Wars Databank</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b1220">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-top">
+        <h1 class="brand"><span class="brand-accent">Bounty</span>Guild</h1>
+        <div class="actions">
+          <button id="themeBtn" class="icon-btn" aria-label="Toggle theme" title="Toggle theme">🌓</button>
+          <button id="helpBtn" class="icon-btn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts">⌨️</button>
+          <a href="https://starwars-databank-server.vercel.app/" target="_blank" rel="noopener" class="icon-btn" aria-label="API Home" title="API Home">🔗</a>
+        </div>
+      </div>
+      <p class="tagline">Search the galaxy and curate your favorites</p>
+
+      <form id="searchForm" class="search" role="search" autocomplete="off">
+        <label class="sr-only" for="q">Enter a Star Wars character</label>
+        <div class="search-wrap">
+          <input id="q" class="search-input" name="q" type="search" placeholder="Search characters… (e.g., Pre Vizsla)" aria-autocomplete="list" aria-expanded="false" aria-controls="typeahead" />
+          <ul id="typeahead" class="typeahead" role="listbox" aria-label="Suggestions"></ul>
+        </div>
+        <button class="btn" type="submit" aria-label="Search">Search</button>
+      </form>
+    
+
+      <div id="filters" class="filters" hidden>
+        <span class="filters-label">Filter:</span>
+        <div id="filterChips" class="chips"></div>
+        <button id="clearFilters" class="sm-btn" hidden>Clear</button>
+      </div>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab active" role="tab" aria-selected="true" id="tab-results" data-tab="results">Results</button>
+        <button class="tab" role="tab" aria-selected="false" id="tab-favs" data-tab="favs">Favorites <span id="favCount" class="badge">0</span></button>
+        <button class="tab" role="tab" aria-selected="false" id="tab-compare" data-tab="compare">Compare <span id="cmpCount" class="badge">0</span></button>
+      </nav>
+    </header>
+
+    <section id="resultsPanel" class="panel show" role="tabpanel" aria-labelledby="tab-results">
+      <div class="panel-head">
+        <div class="count" id="resultCount"></div>
+        <div class="view-actions">
+          <button id="clearCache" class="sm-btn" title="Clear cache">Clear Cache</button>
+        </div>
+      </div>
+      <main id="results" class="results" aria-live="polite">
+        <div class="placeholder">
+          <img src="assets/hyperdrive.svg" alt="" class="placeholder-img" />
+          <p>Type a name to scan the Holonet.</p>
+        </div>
+      </main>
+    </section>
+
+    <section id="favsPanel" class="panel" role="tabpanel" aria-labelledby="tab-favs" hidden>
+      <main id="favs" class="results" aria-live="polite">
+        <div class="placeholder">
+          <p>No favorites yet. ⭐ Add some from search results.</p>
+        </div>
+      </main>
+    </section>
+
+    <section id="comparePanel" class="panel" role="tabpanel" aria-labelledby="tab-compare" hidden>
+      <div id="compareGrid" class="compare-grid">
+        <div class="placeholder"><p>Select two characters with the <strong>Compare</strong> toggle on a card.</p></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="credits">Data: <a href="https://starwars-databank-server.vercel.app/api/v1/characters/name/" target="_blank" rel="noopener">starwars-databank-server</a>. Built as a demo app.</div>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Detail Modal -->
+  <dialog id="detailModal" class="modal">
+    <article class="modal-card">
+      <button class="modal-close" id="modalClose" aria-label="Close">✕</button>
+      <div class="modal-media">
+        <div class="fallback" id="modalFallback"></div>
+        <img id="modalImg" alt="" />
+      </div>
+      <div class="modal-body">
+        <h2 id="modalTitle"></h2>
+        <p id="modalDesc" class="modal-desc"></p>
+        <div id="modalMeta" class="meta"></div>
+        <div class="modal-actions">
+          <button id="modalFav" class="btn">⭐ Favorite</button>
+          <button id="modalCompare" class="sm-btn">⇄ Compare</button>
+          <button id="modalMoreLike" class="sm-btn">More like this</button>
+          <button id="modalShare" class="sm-btn">Copy Link</button>
+        </div>
+      </div>
+    </article>
+  </dialog>
+
+  <!-- Templates -->
+  <template id="cardTemplate">
+    <article class="card">
+      <div class="card-media">
+        <div class="skeleton skeleton-img"></div>
+        <div class="fallback"></div>
+        <img class="card-img" alt="" loading="lazy"/>
+      </div>
+      <div class="card-body">
+        <h2 class="card-title"></h2>
+        <p class="card-desc line-clamp"></p>
+        <div class="card-actions">
+          <button class="sm-btn more">Details</button>
+          <button class="sm-btn fav">⭐ Favorite</button>
+          <label class="cmp-toggle"><input type="checkbox" class="cmp-check"> Compare</label>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <!-- Shortcuts modal -->
+  <dialog id="shortcuts" class="modal small">
+    <article class="modal-card">
+      <button class="modal-close" id="shortcutsClose" aria-label="Close">✕</button>
+      <div class="modal-body">
+        <h2>Keyboard Shortcuts</h2>
+        <ul class="keys">
+          <li><kbd>/</kbd> Focus search</li>
+          <li><kbd>Esc</kbd> Close dropdowns/modals</li>
+          <li><kbd>↑</kbd>/<kbd>↓</kbd> Navigate suggestions</li>
+          <li><kbd>Enter</kbd> Select suggestion</li>
+          <li><kbd>f</kbd> Favorite selected card</li>
+        </ul>
+      </div>
+    </article>
+  </dialog>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
